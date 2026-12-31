@@ -1,0 +1,14 @@
+{
+  "description": "Contrat commun switch <-> issuer pour POST /internal/authorizations. Toute modification doit être validée par les trois équipes.",
+  "responseFields": ["transactionId", "status", "declineCode", "otpRequired", "authorizationCode", "processedAt"],
+  "statuses": ["EN_ATTENTE", "AUTORISEE", "REFUSEE", "ANNULEE", "CAPTUREE", "REMBOURSEE"],
+  "declineCodes": [
+    "SOLDE_INSUFFISANT", "CARTE_BLOQUEE", "CARTE_EXPIREE", "PLAFOND_DEPASSE",
+    "OTP_INVALIDE", "SUSPICION_FRAUDE", "BANQUE_INDISPONIBLE"
+  ],
+  "rules": [
+    "montants en centimes entiers",
+    "un refus est une réponse HTTP 200 avec status REFUSEE et un declineCode",
+    "un code OTP incorrect est refusé immédiatement (OTP_INVALIDE)"
+  ]
+}
