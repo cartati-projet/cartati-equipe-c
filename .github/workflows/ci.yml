@@ -1,0 +1,83 @@
+name: CI équipe C
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Build + tests Java (dont tests de contrat)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # Les tests *IT utilisent H2 en mode PostgreSQL : aucun secret ni base externe nécessaire.
+      - name: Compiler et tester
+        run: mvn -B -ntp verify
+      - name: Rapports de tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-surefire
+          path: '**/target/surefire-reports/'
+
+  frontend:
+    name: Build + tests Angular
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: porteur-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: porteur-app/package-lock.json
+      - run: npm ci
+      - run: npx ng test --watch=false
+      - run: npx ng build --configuration production
+
+  contrat:
+    name: Le fichier de contrat est un JSON valide
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m json.tool contrats/issuer-authorization.contract.json > /dev/null
+
+  images:
+    name: Les images Docker se construisent
+    needs: [backend, frontend, contrat]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: discovery-service, file: discovery-service/Dockerfile, context: . }
+          - { name: issuer-service, file: issuer-service/Dockerfile, context: . }
+          - { name: reconciliation-service, file: reconciliation-service/Dockerfile, context: . }
+          - { name: porteur-app, file: porteur-app/Dockerfile, context: ./porteur-app }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      # Vérifie seulement que chaque Dockerfile construit une image : rien n'est publié ici (c'est le travail du CD).
+      - name: Construire (sans publier)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: false
+          cache-from: type=gha,scope=ci-${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=ci-${{ matrix.name }}
