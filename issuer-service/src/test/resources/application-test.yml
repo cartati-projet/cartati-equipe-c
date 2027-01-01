@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    # H2 en mode PostgreSQL : les migrations Flyway de production s'exécutent telles quelles.
+    url: jdbc:h2:mem:issuer;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=15000
+    username: sa
+    password: ""
+    hikari:
+      maximum-pool-size: 20
+
+eureka:
+  client:
+    enabled: false
+
+bankati:
+  jwt:
+    secret: cle-de-test-uniquement-minimum-32-caracteres-0123456789
+
+issuer:
+  internal-token: jeton-interne-de-test-uniquement
+  user-service-url: http://localhost:1
+  switch-service-url: http://localhost:1
+  card:
+    bin: "400000"
+    encryption-key: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+    hmac-key: aG1hYy1jbGUtZGUtdGVzdC11bmlxdWVtZW50LTAxMjM=
+  jobs:
+    enabled: false
+  seed:
+    enabled: false

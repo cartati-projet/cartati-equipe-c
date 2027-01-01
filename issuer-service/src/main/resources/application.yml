@@ -1,0 +1,73 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: issuer-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/issuer_db}
+    username: ${DB_USERNAME:cardflow}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      # Le schéma est géré par Flyway (db/migration), jamais par Hibernate.
+      ddl-auto: none
+    open-in-view: false
+  flyway:
+    enabled: true
+  jackson:
+    deserialization:
+      # Un montant décimal (10.5) doit être refusé, pas arrondi en 10.
+      accept-float-as-int: false
+      fail-on-unknown-properties: false
+    serialization:
+      write-dates-as-timestamps: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+
+bankati:
+  jwt:
+    # Même clé que user-service et gateway-service. Aucune valeur par défaut.
+    secret: ${JWT_SECRET}
+
+issuer:
+  # Secret partagé avec les autres services pour les appels /internal (en-tête X-Internal-Token).
+  internal-token: ${INTERNAL_API_TOKEN}
+  user-service-url: ${USER_SERVICE_URL:http://user-service}
+  # Le switch (équipe B) tient le coffre des jetons de portefeuille.
+  switch-service-url: ${SWITCH_SERVICE_URL:http://switch-service}
+  card:
+    # BIN (6 premiers chiffres) à convenir avec l'équipe B (table de routage bin_routes).
+    bin: ${CARD_BIN:400000}
+    validity-years: 3
+    default-per-tx-cents: 500000
+    default-daily-cents: 1000000
+    default-monthly-cents: 5000000
+    # Clés secrètes : base64 de 32 octets. Générer avec : openssl rand -base64 32
+    encryption-key: ${CARD_ENCRYPTION_KEY}
+    hmac-key: ${CARD_HMAC_KEY}
+  authorization:
+    # Une autorisation non capturée est libérée après ce délai.
+    hold-ttl: PT72H
+  otp:
+    validity: PT5M
+  jobs:
+    enabled: true
+    interval-ms: 60000
+  seed:
+    enabled: ${ISSUER_SEED_ENABLED:false}
+    client-user-id: ${ISSUER_SEED_CLIENT_USER_ID:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  pattern:
+    # Identifiant de corrélation sur chaque ligne de log
+    level: "%5p [%X{correlationId:-}] [%X{transactionId:-}]"
