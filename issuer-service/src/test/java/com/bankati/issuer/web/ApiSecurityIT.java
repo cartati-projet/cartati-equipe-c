@@ -132,4 +132,29 @@ class ApiSecurityIT extends IssuerIT {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"amountCents\":100000}"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void only_staff_can_list_and_search_holders() throws Exception {
+        Fixture f = fixture(100_00);
+        UUID userId = f.holder().getUserId();
+
+        mvc.perform(get("/api/issuer/holders")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/issuer/holders").header("Authorization", jwt(userId, Role.CLIENT)))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(get("/api/issuer/holders").header("Authorization", jwt(UUID.randomUUID(), Role.AGENT)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '%s')]".formatted(f.holder().getId())).exists());
+
+        mvc.perform(get("/api/issuer/holders").param("userId", userId.toString())
+                        .header("Authorization", jwt(UUID.randomUUID(), Role.ADMIN)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].userId").value(userId.toString()));
+
+        mvc.perform(get("/api/issuer/holders").param("userId", UUID.randomUUID().toString())
+                        .header("Authorization", jwt(UUID.randomUUID(), Role.ADMIN)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
 }
