@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:reconciliation;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=15000
+    username: sa
+    password: ""
+    hikari:
+      maximum-pool-size: 20
+
+eureka:
+  client:
+    enabled: false
+
+bankati:
+  jwt:
+    secret: cle-de-test-uniquement-minimum-32-caracteres-0123456789
+
+reconciliation:
+  internal-token: jeton-interne-de-test-uniquement
+  issuer-service-url: http://localhost:1
+  batch:
+    # Tests : la comparaison s'exécute sur le même thread, le résultat est donc visible tout de suite.
+    async: false
+  jobs:
+    enabled: false

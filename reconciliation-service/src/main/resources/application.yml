@@ -1,0 +1,65 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: reconciliation-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/reconciliation_db}
+    username: ${DB_USERNAME:cardflow}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      # Le schéma est géré par Flyway (db/migration), jamais par Hibernate.
+      ddl-auto: none
+    open-in-view: false
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      # Un fichier de compensation de fin de journée : quelques milliers de lignes, bien en dessous de cette limite.
+      max-file-size: 20MB
+      max-request-size: 21MB
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+      fail-on-unknown-properties: false
+    serialization:
+      write-dates-as-timestamps: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+
+bankati:
+  jwt:
+    # Même clé que user-service et gateway-service. Aucune valeur par défaut.
+    secret: ${JWT_SECRET}
+
+reconciliation:
+  # Secret partagé avec les autres services pour les appels /internal (en-tête X-Internal-Token).
+  internal-token: ${INTERNAL_API_TOKEN}
+  issuer-service-url: ${ISSUER_SERVICE_URL:http://issuer-service}
+  issuer:
+    connect-timeout: PT3S
+    # Contrat reconciliation-issuer : délai maximal de 30 secondes.
+    read-timeout: PT30S
+    page-size: 500
+    max-pages: 1000
+  batch:
+    # false uniquement dans les tests : la comparaison s'exécute alors sur le même thread.
+    async: true
+    max-attempts: 5
+    retry-delay: PT2M
+    # Un lot « en cours » depuis plus longtemps que cela est considéré bloqué et repris.
+    stale-after: PT10M
+  jobs:
+    enabled: true
+    interval-ms: 60000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
