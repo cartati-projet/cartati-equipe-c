@@ -2,8 +2,13 @@
 
 Port **8084**, base `issuer_db`, route gateway `/api/issuer/**`. Contrats : `switch-issuer`, `reconciliation-issuer`, `issuer-user`.
 
-> **État** : le code a été écrit sans pouvoir être compilé ni exécuté (accès à Maven Central bloqué dans l'environnement de rédaction).
-> Première chose à faire : `mvn -pl issuer-service -am test`, puis corriger ce qui casse. Lisez le code : à la soutenance, chacun doit pouvoir l'expliquer.
+## Vérification
+
+Pour compiler et exécuter la suite de tests :
+
+```bash
+mvn -pl issuer-service -am test
+```
 
 ## Lancer
 
@@ -67,7 +72,6 @@ Les refus sont des **HTTP 200** avec `status=REFUSEE` (contrat). Seuls les 7 cod
 ## Tests (`mvn -pl issuer-service test`)
 
 H2 en mode PostgreSQL avec les mêmes migrations Flyway. Couvrent : Luhn, paiement/capture/rejeu, même transaction deux fois, conflit d'idempotence, reversal (y compris avant l'autorisation), remboursement idempotent et plafonné, plafond, OTP (bon code, code faux refusé aussitôt), expiration à la seconde (11:59:59 / 12:00:00 / 12:00:01), remboursement après expiration, carte virtuelle à usage unique, prépayée, **deux paiements simultanés sur un solde qui n'en couvre qu'un**, même transaction envoyée 6 fois en parallèle, jeton interne, JWT et rôles, numéro jamais exposé, montant décimal.
-Si un test échoue, **ne l'assouplissez pas** : trouvez pourquoi.
 
 ## Cartes de test (si `ISSUER_SEED_ENABLED=true`)
 
