@@ -1,0 +1,11 @@
+# À ajouter sous spring.cloud.gateway.routes dans la passerelle commune (référents DevOps).
+        # Équipe C : banque émettrice (porteurs, comptes, cartes). /internal n'est jamais routé.
+        - id: issuer-service
+          uri: lb://issuer-service
+          predicates:
+            - Path=/api/issuer/**
+        # Équipe C : suivi de la réconciliation (agents et administrateurs). /internal n'est jamais routé.
+        - id: reconciliation-service
+          uri: lb://reconciliation-service
+          predicates:
+            - Path=/api/reconciliation/**
