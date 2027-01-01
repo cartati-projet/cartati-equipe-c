@@ -1,0 +1,104 @@
+/* Styles globaux de l'application porteur. Variables de thème, composants de base, mise en page adaptative. */
+:root {
+  --navy: #0b2545;
+  --navy-2: #13315c;
+  --teal: #0f9d8f;
+  --teal-dark: #0b7a6f;
+  --violet: #5b4bb7;
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --text: #16202e;
+  --muted: #5d6b7e;
+  --line: #dde3ea;
+  --danger: #c2362b;
+  --danger-bg: #fdecea;
+  --warn: #9a6200;
+  --warn-bg: #fff4dc;
+  --ok: #17724a;
+  --ok-bg: #e3f6ec;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(11, 37, 69, 0.06), 0 6px 20px rgba(11, 37, 69, 0.07);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--text);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); }
+body { line-height: 1.45; font-size: 16px; }
+h1, h2, h3 { margin: 0 0 0.5rem; line-height: 1.2; color: var(--navy); }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0 0 0.75rem; }
+a { color: var(--navy-2); }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.mono { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+:focus-visible { outline: 3px solid #7cc7ff; outline-offset: 2px; }
+
+.page { max-width: 960px; margin: 0 auto; padding: 1.25rem 1rem 6rem; }
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.panel { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.1rem 1.2rem; margin-bottom: 1rem; }
+.grid { display: grid; gap: 1rem; }
+.grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.grid.cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.row.between { justify-content: space-between; }
+.stack > * + * { margin-top: 0.75rem; }
+
+/* Boutons */
+.btn {
+  appearance: none; border: 1px solid transparent; cursor: pointer; font: inherit; font-weight: 600;
+  padding: 0.65rem 1.1rem; border-radius: 10px; background: var(--navy); color: #fff; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 44px;
+}
+.btn:hover:not(:disabled) { background: var(--navy-2); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn.secondary { background: #fff; color: var(--navy); border-color: var(--line); }
+.btn.secondary:hover:not(:disabled) { background: #eef2f7; }
+.btn.accent { background: var(--teal); }
+.btn.accent:hover:not(:disabled) { background: var(--teal-dark); }
+.btn.danger { background: var(--danger); }
+.btn.danger:hover:not(:disabled) { background: #a02b21; }
+.btn.small { min-height: 36px; padding: 0.35rem 0.8rem; font-size: 0.9rem; }
+
+/* Formulaires */
+label { display: block; font-weight: 600; font-size: 0.92rem; margin-bottom: 0.3rem; color: var(--navy); }
+input[type='text'], input[type='tel'], input[type='password'], input[type='number'], select {
+  width: 100%; font: inherit; padding: 0.65rem 0.8rem; border: 1px solid #b9c4d0; border-radius: 10px; background: #fff; min-height: 44px;
+}
+input:disabled { background: #eef1f5; }
+input[type='checkbox'] { width: 1.15rem; height: 1.15rem; vertical-align: middle; margin-right: 0.4rem; }
+.field { margin-bottom: 0.9rem; }
+.hint { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
+.field-error { color: var(--danger); font-size: 0.85rem; margin-top: 0.25rem; }
+
+/* Messages */
+.alert { padding: 0.75rem 1rem; border-radius: 10px; margin-bottom: 1rem; font-size: 0.95rem; }
+.alert.error { background: var(--danger-bg); color: #7d1f17; border: 1px solid #f3b9b3; }
+.alert.warn { background: var(--warn-bg); color: #5f3d00; border: 1px solid #f1d28c; }
+.alert.ok { background: var(--ok-bg); color: #0e4a30; border: 1px solid #a6dfc1; }
+
+/* Pastilles d'état */
+.chip { display: inline-block; font-size: 0.78rem; font-weight: 700; padding: 0.15rem 0.6rem; border-radius: 999px; background: #e8edf3; color: var(--navy); }
+.chip.ACTIVE { background: var(--ok-bg); color: var(--ok); }
+.chip.INACTIVE { background: var(--warn-bg); color: var(--warn); }
+.chip.BLOCKED, .chip.EXPIRED, .chip.CLOSED { background: var(--danger-bg); color: var(--danger); }
+
+/* Montants */
+.amount { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.amount.neg { color: var(--danger); }
+.amount.pos { color: var(--ok); }
+.big-amount { font-size: 2rem; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
+
+/* Tableaux */
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 0.5rem 0.4rem; border-bottom: 1px solid var(--line); }
+td { padding: 0.65rem 0.4rem; border-bottom: 1px solid #eef1f5; vertical-align: top; }
+td.right, th.right { text-align: right; }
+
+/* Fenêtre modale */
+dialog { border: 0; border-radius: var(--radius); padding: 1.4rem; max-width: 460px; width: calc(100% - 2rem); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); }
+dialog::backdrop { background: rgba(11, 37, 69, 0.55); }
