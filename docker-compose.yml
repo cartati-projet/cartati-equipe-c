@@ -1,0 +1,91 @@
+# Équipe C en local : PostgreSQL, Eureka, issuer-service, reconciliation-service et l'application porteur.
+#
+#   cp .env.example .env     # puis remplir les valeurs
+#   docker compose up -d --build
+#
+# La passerelle commune, user-service et les services des autres équipes sont dans leurs dépôts. Sans eux :
+#   * pas de connexion possible dans l'application porteur (le JWT vient de user-service) ;
+#   * issuer-service ne peut pas lire l'identité d'un porteur dans user-service ;
+#   * les appels /internal/** de l'issuer se testent directement avec curl (voir issuer-service/README.md).
+# Pour tout l'ensemble, brancher ces services sur l'environnement commun (variables GATEWAY_URL et EUREKA_URL).
+#
+# Les ports des services métier sont liés à 127.0.0.1. Les appels /internal/** ne passent jamais par la
+# passerelle et exigent le jeton INTERNAL_API_TOKEN.
+
+x-service-env: &common-env
+  # Dans Docker, un service s'enregistre dans Eureka avec son adresse IP (pas un nom d'hôte que personne ne résout).
+  EUREKA_URL: http://discovery-service:8761/eureka
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+  DB_USERNAME: ${DB_USERNAME:?DB_USERNAME doit être défini dans .env}
+  DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini dans .env}
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: issuer_db
+      POSTGRES_USER: ${DB_USERNAME:?DB_USERNAME doit être défini dans .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini dans .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Crée reconciliation_db (issuer_db est créée par POSTGRES_DB) au premier démarrage du volume
+      - ./infra/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d issuer_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  discovery-service:
+    image: ${IMAGE_PREFIX:-cartati-equipe-c}/discovery-service:${TAG:-local}
+    build: { context: ., dockerfile: discovery-service/Dockerfile }
+    ports:
+      - "127.0.0.1:8761:8761"
+
+  issuer-service:
+    image: ${IMAGE_PREFIX:-cartati-equipe-c}/issuer-service:${TAG:-local}
+    build: { context: ., dockerfile: issuer-service/Dockerfile }
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/issuer_db
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET doit être défini dans .env}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN doit être défini dans .env}
+      CARD_ENCRYPTION_KEY: ${CARD_ENCRYPTION_KEY:?CARD_ENCRYPTION_KEY doit être défini dans .env}
+      CARD_HMAC_KEY: ${CARD_HMAC_KEY:?CARD_HMAC_KEY doit être défini dans .env}
+      CARD_BIN: ${CARD_BIN:-400000}
+      ISSUER_SEED_ENABLED: ${ISSUER_SEED_ENABLED:-false}
+      ISSUER_SEED_CLIENT_USER_ID: ${ISSUER_SEED_CLIENT_USER_ID:-}
+      USER_SERVICE_URL: http://user-service
+      SWITCH_SERVICE_URL: http://switch-service
+    depends_on:
+      postgres: { condition: service_healthy }
+      discovery-service: { condition: service_started }
+    ports:
+      - "127.0.0.1:8084:8084"
+
+  reconciliation-service:
+    image: ${IMAGE_PREFIX:-cartati-equipe-c}/reconciliation-service:${TAG:-local}
+    build: { context: ., dockerfile: reconciliation-service/Dockerfile }
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/reconciliation_db
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET doit être défini dans .env}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN doit être défini dans .env}
+      ISSUER_SERVICE_URL: http://issuer-service
+    depends_on:
+      postgres: { condition: service_healthy }
+      discovery-service: { condition: service_started }
+      issuer-service: { condition: service_started }
+    ports:
+      - "127.0.0.1:8087:8087"
+
+  porteur-app:
+    image: ${IMAGE_PREFIX:-cartati-equipe-c}/porteur-app:${TAG:-local}
+    build: { context: ./porteur-app }
+    ports:
+      - "4200:8080"
+
+volumes:
+  postgres-data:
