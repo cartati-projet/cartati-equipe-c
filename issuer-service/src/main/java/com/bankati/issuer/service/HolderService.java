@@ -1,8 +1,11 @@
 package com.bankati.issuer.service;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +20,9 @@ import com.bankati.issuer.security.AuthenticatedUser;
 
 @Service
 public class HolderService {
+
+    /** Nombre maximal de porteurs renvoyés par la liste du personnel. */
+    private static final int MAX_LIST = 500;
 
     private final HolderRepository holders;
     private final AccessService access;
@@ -44,6 +50,17 @@ public class HolderService {
         }
         Holder holder = holders.save(new Holder(request.userId(), request.fullName(), clock.instant()));
         return HolderResponse.from(holder);
+    }
+
+    /** Liste ou recherche réservée au personnel : tous les porteurs triés par nom, ou celui d'un utilisateur donné. */
+    @Transactional(readOnly = true)
+    public List<HolderResponse> search(AuthenticatedUser user, UUID userId) {
+        access.requireStaff(user);
+        if (userId != null) {
+            return holders.findByUserId(userId).map(h -> List.of(HolderResponse.from(h))).orElse(List.of());
+        }
+        return holders.findAll(PageRequest.of(0, MAX_LIST, Sort.by("fullName"))).stream()
+                .map(HolderResponse::from).toList();
     }
 
     @Transactional(readOnly = true)

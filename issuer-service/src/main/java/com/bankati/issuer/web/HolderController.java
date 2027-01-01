@@ -1,5 +1,6 @@
 package com.bankati.issuer.web;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -40,6 +42,13 @@ public class HolderController {
     public HolderResponse create(@RequestHeader(value = "Authorization", required = false) String authorization,
                                  @Valid @RequestBody HolderRequest request) {
         return holders.create(jwt.authenticate(authorization), request);
+    }
+
+    /** Pour le personnel : tous les porteurs (500 au plus, par nom), ou celui d'un utilisateur précis avec ?userId=. */
+    @GetMapping
+    public List<HolderResponse> list(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                     @RequestParam(required = false) UUID userId) {
+        return holders.search(jwt.authenticate(authorization), userId);
     }
 
     /** Le porteur retrouve son propre profil (utile à l'application du porteur). */
